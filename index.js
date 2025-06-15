@@ -1,5 +1,5 @@
 const express = require("express");
-const { MongoClient, ServerApiVersion } = require("mongodb");
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const cors = require("cors");
 const app = express();
 const port = process.env.PORT || 3000;
@@ -29,9 +29,23 @@ async function run() {
       .collection("lost_And_FoundItem");
 
     //lost and found item related api
-    app.get('/allItem',async(req,res)=>{
+    app.get('/allPost',async(req,res)=>{
         const result=await lostAndFoundCollection.find().toArray();
         res.send(result);
+    })
+
+    //find single post
+    app.get('/allPost/:id',async(req,res)=>{
+        const id =req.params.id;
+        const query={_id:new ObjectId(id) }
+        const result=await lostAndFoundCollection.findOne(query)
+        res.send(result)
+    })
+    //post lost and found item
+    app.post('/allPost',async(req,res)=>{
+        const postData=req.body;
+        const result=await lostAndFoundCollection.insertOne(postData);
+        res.send(result)
     })
 
     // Send a ping to confirm a successful connection
