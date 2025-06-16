@@ -51,7 +51,7 @@ async function run() {
       const result = await lostAndFoundCollection.insertOne(postData);
       res.send(result);
     });
-
+//post recovered item on database
     app.post("/recoveredItems", async (req, res) => {
       const recoveryData = req.body;
       const result = await recoveredItemsCollection.insertOne(recoveryData);
@@ -59,7 +59,23 @@ async function run() {
     });
 
     // Mark item as recovered
-   
+    app.patch("/allPost/:id", async (req, res) => {
+      const id = req.params.id;
+
+      const { recovered, recoveredLocation, name } = req.body;
+
+      const filter = { _id: new ObjectId(id) };
+      const updateDoc = {
+        $set: {
+          recovered: recovered,
+          recoveredLocation: recoveredLocation,
+          name: name,
+        },
+      };
+
+      const result = await lostAndFoundCollection.updateOne(filter, updateDoc);
+      res.send(result);
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
