@@ -45,13 +45,21 @@ async function run() {
       const result = await lostAndFoundCollection.findOne(query);
       res.send(result);
     });
+    //find my post
+    app.get("/myPost", async (req, res) => {
+      const email = req.query.email;
+      const query = { "contact.email": email }; 
+      const result = await lostAndFoundCollection.find(query).toArray();
+      res.send(result);
+    });
+
     //post lost and found item
     app.post("/allPost", async (req, res) => {
       const postData = req.body;
       const result = await lostAndFoundCollection.insertOne(postData);
       res.send(result);
     });
-//post recovered item on database
+    //post recovered item on database
     app.post("/recoveredItems", async (req, res) => {
       const recoveryData = req.body;
       const result = await recoveredItemsCollection.insertOne(recoveryData);
