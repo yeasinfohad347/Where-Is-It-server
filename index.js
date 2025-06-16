@@ -28,25 +28,38 @@ async function run() {
       .db("whereIsIt")
       .collection("lost_And_FoundItem");
 
+    const recoveredItemsCollection = client
+      .db("whereIsIt")
+      .collection("recoveredItems");
+
     //lost and found item related api
-    app.get('/allPost',async(req,res)=>{
-        const result=await lostAndFoundCollection.find().toArray();
-        res.send(result);
-    })
+    app.get("/allPost", async (req, res) => {
+      const result = await lostAndFoundCollection.find().toArray();
+      res.send(result);
+    });
 
     //find single post
-    app.get('/allPost/:id',async(req,res)=>{
-        const id =req.params.id;
-        const query={_id:new ObjectId(id) }
-        const result=await lostAndFoundCollection.findOne(query)
-        res.send(result)
-    })
+    app.get("/allPost/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await lostAndFoundCollection.findOne(query);
+      res.send(result);
+    });
     //post lost and found item
-    app.post('/allPost',async(req,res)=>{
-        const postData=req.body;
-        const result=await lostAndFoundCollection.insertOne(postData);
-        res.send(result)
-    })
+    app.post("/allPost", async (req, res) => {
+      const postData = req.body;
+      const result = await lostAndFoundCollection.insertOne(postData);
+      res.send(result);
+    });
+
+    app.post("/recoveredItems", async (req, res) => {
+      const recoveryData = req.body;
+      const result = await recoveredItemsCollection.insertOne(recoveryData);
+      res.send(result);
+    });
+
+    // Mark item as recovered
+   
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
