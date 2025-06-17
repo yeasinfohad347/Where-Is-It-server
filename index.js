@@ -2,12 +2,34 @@ const express = require("express");
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const cors = require("cors");
 const app = express();
+const jwt = require("jsonwebtoken");
+const cookieParser = require("cookie-parser");
 const port = process.env.PORT || 3000;
 require("dotenv").config();
 
 //middleware
-app.use(cors());
+app.use(
+  cors({
+    origin: "http://localhost:5173", // Frontend origin
+    credentials: true, // Needed to allow cookies from different origin
+  })
+);
 app.use(express.json());
+app.use(cookieParser());
+
+const verifyToken = (req, res, next) => {
+  const token = req?.cookies?.token;
+  if (!token) {
+    return res.status(401).send({ message: "unauthorized access" });
+  }
+  jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
+    if (err) {
+      return res.status(403).send({ message: "forbidden access" });
+    }
+    req.decoded=decoded
+  });
+  next()
+};
 
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.8lttcwc.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
@@ -46,15 +68,30 @@ async function run() {
       res.send(result);
     });
     //find my post
-    app.get("/myPost", async (req, res) => {
+    app.get("/myPost",verifyToken, async (req, res) => {
       const email = req.query.email;
-      const query = { "contact.email": email }; 
+
+      if(email!==req.decoded.email){
+        return res.status(403).send({ message: "forbidden access" });
+      }
+      console.log("mypost ", req.cookies);
+      const query = { "contact.email": email };
       const result = await lostAndFoundCollection.find(query).toArray();
+      res.send(result);
+    });
+    //get recovered item
+    app.get("/recovered",verifyToken, async (req, res) => {
+      //  const email = req.query.email;
+
+      // if(email!==req.decoded.email){
+      //   return res.status(403).send({ message: "forbidden access" });
+      // }
+      const result = await recoveredItemsCollection.find().toArray();
       res.send(result);
     });
 
     //post lost and found item
-    app.post("/allPost", async (req, res) => {
+    app.post("/allPost",verifyToken, async (req, res) => {
       const postData = req.body;
       const result = await lostAndFoundCollection.insertOne(postData);
       res.send(result);
@@ -85,13 +122,38 @@ async function run() {
       res.send(result);
     });
 
+    //update post
+    app.put("/allPost/:id", async (req, res) => {
+      const id = req.params.id;
+      const updateData = req.body;
+      const filter = { _id: new ObjectId(id) };
+      const updateDoc = {
+        $set: updateData,
+      };
+      const result = await lostAndFoundCollection.updateOne(filter, updateDoc);
+      res.send(result);
+    });
+
     //delete post
-    app.delete("/allPost/:id",async(req,res)=>{
-      const id=req.params.id;
-      const query={_id:new ObjectId(id)}
-      const result=await lostAndFoundCollection.deleteOne(query);
-      res.send(result)
-    })
+    app.delete("/allPost/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await lostAndFoundCollection.deleteOne(query);
+      res.send(result);
+    });
+
+    //create jwt token
+    app.post("/jwt", async (req, res) => {
+      const userData = req.body;
+      const token = jwt.sign(userData, process.env.JWT_SECRET, {
+        expiresIn: "1d",
+      });
+      res.cookie("token", token, {
+        httpOnly: true,
+        secure: false,
+      });
+      res.send({success:true});
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
